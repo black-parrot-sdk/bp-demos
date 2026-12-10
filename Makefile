@@ -4,7 +4,9 @@ include Makefile.frag
 RISCV_GCC       = $(CROSS_COMPILE)gcc
 RISCV_GCC_OPTS = -march=rv64gc -mabi=lp64d --specs=dramfs.specs --specs=perch.specs
 
-MKLFS           = riscv64-unknown-elf-dramfs_mklfs 128 64
+MKLFS           = riscv64-unknown-elf-dramfs_mklfs
+# Block size and count; a demo can set its own <demo>_mklfs_args
+MKLFS_ARGS      = 128 64
 
 .PHONY: all
 
@@ -16,10 +18,13 @@ all: $(addsuffix .riscv, $(BP_DEMOS))
 lfs_demo.riscv: ./src/lfs_demo/lfs.c ./src/lfs_demo/main.c
 	$(RISCV_GCC) -o $@ $^ $(RISCV_GCC_OPTS) $(RISCV_LINK_OPTS)
 
+lfs_test.riscv: ./src/lfs_test/lfs.c ./src/lfs_test/main.c
+	$(RISCV_GCC) -o $@ $^ $(RISCV_GCC_OPTS) $(RISCV_LINK_OPTS)
+
 # target_input_files defined in Makefile.frag
 src/%/lfs.c:
 	cd $(dir $@); \
-		$(MKLFS) $($(addsuffix _input_files, $*)) > $(notdir $@)
+		$(MKLFS) $(or $($*_mklfs_args),$(MKLFS_ARGS)) $($(addsuffix _input_files, $*)) > $(notdir $@)
 
 clean:
 	rm -f *.riscv
