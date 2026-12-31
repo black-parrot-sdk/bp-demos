@@ -1,19 +1,31 @@
 
+# Defaults for building in this directory of black-parrot-sdk. The SDK's
+# top-level Makefile exports its own settings, which win over these.
+BP_DIR         ?= $(abspath $(CURDIR)/..)
+BP_INSTALL_DIR ?= $(BP_DIR)/install
+CROSS_COMPILE  ?= riscv64-unknown-elf-
+export PATH    := $(BP_INSTALL_DIR)/bin:$(PATH)
+
+WITH_MARCH ?= rv64gc
+WITH_MABI  ?= lp64d
+
 include Makefile.frag
 
 RISCV_GCC       = $(CROSS_COMPILE)gcc
-RISCV_GCC_OPTS = -march=rv64gc -mabi=lp64d --specs=dramfs.specs --specs=perch.specs
+RISCV_GCC_OPTS = -march=$(WITH_MARCH) -mabi=$(WITH_MABI) --specs=dramfs.specs --specs=perch.specs
 
 MKLFS           = riscv64-unknown-elf-dramfs_mklfs
 # Block size and count; a demo can set its own <demo>_mklfs_args
 MKLFS_ARGS      = 128 64
 
-.PHONY: all
+.PHONY: all clean
 
 all: $(addsuffix .riscv, $(BP_DEMOS))
 
-%.riscv:
-	$(RISCV_GCC) -o $@ $(wildcard src/$*/*.c) $(RISCV_GCC_OPTS) $(RISCV_LINK_OPTS)
+.SECONDEXPANSION:
+
+%.riscv: $$(wildcard src/$$*/*.c)
+	$(RISCV_GCC) -o $@ $^ $(RISCV_GCC_OPTS) $(RISCV_LINK_OPTS)
 
 lfs_demo.riscv: ./src/lfs_demo/lfs.c ./src/lfs_demo/main.c
 	$(RISCV_GCC) -o $@ $^ $(RISCV_GCC_OPTS) $(RISCV_LINK_OPTS)
